@@ -184,7 +184,9 @@ async def test_fridge_scenario_full_ten_turns_with_fixed_lines(client, monkeypat
         assert body["provider"] == "gemini" and body["completed_turns"] == turn + 1
         texts = [r["text"] for r in body["replies"]]
         if turn == 3:
-            assert project.scenes[3].follow_up_lines[0].text in texts[-1]  # 4턴 고정 두 번째 대사
+            # 한빛전자 정보는 선택지보다 먼저(첫 대사로) 보여 주고, 응답 뒤에는 다시 붙이지 않는다.
+            assert "신제품 발표" in project.scenes[3].opening_lines[1].text
+            assert len(texts) == 1 and "신제품 발표" not in texts[0]
         if turn == 8:
             assert body["replies"][-1] == {"speaker": "내레이션", "text": "초인종이 멈추고 발소리가 멀어진다"}
         assert f"장면 {turn + 1}/10: {project.scenes[turn].title}" in fake.calls[-1][0]["content"]

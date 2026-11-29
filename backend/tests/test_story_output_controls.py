@@ -264,3 +264,15 @@ def test_parser_and_controls_still_apply_to_schema_shaped_output():
         parse_story_output(project, json.dumps({"lines": ["문자열 대사"]}, ensure_ascii=False))
     messages, _ = build_story_messages(project, "민트", 7, [], "x", None)
     assert "짧은 감탄도 한 문장으로 센다" in messages[0]["content"]
+
+
+@pytest.mark.parametrize("text", ["친구를 사\ua214을 수 있다면 좋겠어요.", "도서관 투어\u30b9 같이 가요.", "같이 가\ufffd요."])
+def test_broken_characters_are_rejected(text):
+    codes = [v.code for v in validate_lines(get_project("puruma", "puruma_draft_v1"), 0, [("푸르마", text)], [], "선배")]
+    assert "broken_text" in codes
+
+
+def test_readable_characters_and_foreign_nickname_pass():
+    text = "ゆき 선배, YuTopia에서 café 얘기 들었어요! ㅋㅋ 1~2번 😊"
+    codes = [v.code for v in validate_lines(get_project("puruma", "puruma_draft_v1"), 0, [("푸르마", text)], [], "ゆき")]
+    assert "broken_text" not in codes

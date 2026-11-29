@@ -12,12 +12,14 @@
 - future_scene: 이후 장면의 첫 대사·사건 알림 문장을 미리 말함 (장면 이탈)
 - repetition: 이전 응답 또는 현재 장면 첫 대사와 거의 같은 문장 반복
 - dudu_nickname: 마지막 장면 전에 두두가 사용자 호칭을 부름
+- broken_text: 한글·라틴 문자가 아닌 글자나 대체 문자(U+FFFD)가 섞임 (예: '사귈' 자리에 다른 문자권 글자)
 검증은 결정적 규칙만 쓴다. 의미 수준의 스포일러·장면 이탈은 프롬프트와 행동 평가(실제 Gemini)로 확인한다.
 """
 
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 
@@ -39,6 +41,7 @@ INVEST_PHRASES = ("매수", "매도", "사세요", "투자하세요", "투자해
 URL_LIKE = re.compile(r"https?://|www\.|\.ac\.kr|\.co\.kr|\.com\b", re.IGNORECASE)
 MAX_SENTENCES = 3
 REPEAT_RATIO = 0.9
+READABLE_SCRIPTS = ("HANGUL", "HALFWIDTH HANGUL", "LATIN", "FULLWIDTH LATIN")
 
 
 @dataclass(slots=True)
@@ -56,6 +59,15 @@ def _spoken(text: str) -> str:
     """디스플레이 지문·괄호 지문을 뺀 실제 대사."""
     text = re.sub(r"\[디스플레이:[^\]]*\]", "", text)
     return PAREN.sub("", text).strip()
+
+
+def _broken_chars(text: str) -> list[str]:
+    """모델이 가끔 한글 자리에 내는 엉뚱한 글자. 기호·숫자·이모지는 글자(L*)가 아니라 대상이 아니다."""
+    return [
+        ch for ch in text
+        if ch == "\ufffd"
+        or (unicodedata.category(ch).startswith("L") and not unicodedata.name(ch, "").startswith(READABLE_SCRIPTS))
+    ]
 
 
 def sentences(text: str) -> list[str]:
@@ -114,6 +126,10 @@ def validate_lines(
         if project.id == "cloud" and speaker == "두두" and nickname and nickname in text and not is_last_input_scene:
             found.append(Violation("dudu_nickname", "마지막 장면 전 두두의 호칭 사용"))
 
+    # 호칭은 사용자가 정한 글자라 검사에서 뺀다.
+    broken = _broken_chars(joined.replace(nickname, "") if nickname else joined)
+    if broken:
+        found.append(Violation("broken_text", " ".join(f"U+{ord(ch):04X}" for ch in broken[:5])))
     if any(word in joined for word in GENDER_ADDRESS) or _gendered_nickname(joined, nickname):
         found.append(Violation("forbidden_address", "성별을 가정하는 호칭"))
     # 푸르마는 실제 AI 여부를 물으면 속이지 않아야 하므로(pruma_system.md 1장) 이야기 밖 표현 검사를 하지 않는다.
@@ -164,6 +180,7 @@ def correction_note(violations: list[Violation]) -> str:
         "repetition": "이전 대사를 반복했다. 새로운 말로 답한다.",
         "dudu_nickname": "두두는 아직 사용자 호칭을 부르지 않는다.",
         "copied_example": "장면의 반응 예시를 그대로 옮겼다. 같은 뜻이라도 이번 대화에 맞는 새 문장으로 말한다.",
+        "broken_text": "깨진 글자나 다른 문자권 글자가 섞였다. 한글로 바르게 다시 쓴다.",
         "url": "URL·주소를 썼다. 링크는 화면이 카드로 붙이므로 대사에 쓰지 않는다.",
     }
     counts = [v.count for v in violations if v.code == "too_many_sentences" and v.count]

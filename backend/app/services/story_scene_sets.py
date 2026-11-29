@@ -26,6 +26,7 @@ from app.services.story_scenes import (
 SCENARIO_SET = "scenario_draft_v1"
 MOCK_FREE_REPLY = "[Mock] 자유 입력에 대한 고정 응답입니다. AI가 연결되지 않았습니다."
 _HANDLED_NOTES = {"입력 없음", "대사 앞 지문"}
+_LATE_LINE_NOTE = "원문의 두 번째 대사는 이미 화면에 나왔다. '두 번째 대사로 감'은 적용하지 않고, 그 정보에 대한 사용자의 반응에 답한다."
 
 
 def scenario_persona_slug(base_slug: str) -> str:
@@ -62,8 +63,10 @@ def format_line(line: SceneLine, project_id: str) -> str:
 def _scene_from_slot(project_id: str, slot: dict[str, Any], speaker_map: dict[str, str], trailer_line: SceneLine | None) -> Scene:
     card = slot["scene"]
     notes = {n["label"]: n["text"] for n in card.get("extra_notes", [])}
-    opening = tuple(l for l in (_line(x, speaker_map) for x in slot.get("opening_lines", [])) if l)
-    follow = tuple(l for l in (_line(x, speaker_map) for x in slot.get("follow_up_lines", [])) if l)
+    # 체험은 장면당 입력이 1회다. 초안의 '첫 입력 뒤' 대사(냉장고 4턴)를 AI 응답 뒤에 붙이면 선택지가 아직 안 나온
+    # 정보에 답하게 되므로, 첫 대사에 이어 선택지보다 먼저 보여 준다(2026-11-29).
+    late = slot.get("follow_up_lines", [])
+    opening = tuple(l for l in (_line(x, speaker_map) for x in [*slot.get("opening_lines", []), *late]) if l)
     systems = tuple(
         f"[{m['label']}] {m['text']}" if m.get("text") else f"[{m['label']}]"
         for m in slot.get("system_messages", [])
@@ -113,13 +116,12 @@ def _scene_from_slot(project_id: str, slot: dict[str, Any], speaker_map: dict[st
         avoid=tuple(x for x in [card.get("must_not_reveal_yet", "")] if x),
         opening_lines=opening,
         system_messages=systems,
-        follow_up_lines=follow,
         closing_lines=closing,
         input_mode=input_mode,
         fixed_lines=fixed,
         advance_condition=card.get("advance_condition", ""),
         exceptions=card.get("exceptions", ""),
-        notes=tuple(f"{k}: {v}" for k, v in notes.items() if k not in _HANDLED_NOTES),
+        notes=tuple(f"{k}: {v}" for k, v in notes.items() if k not in _HANDLED_NOTES) + ((_LATE_LINE_NOTE,) if late else ()),
         intents=intents,
         source_level="scenario_draft",
     )
