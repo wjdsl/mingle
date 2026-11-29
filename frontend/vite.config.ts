@@ -28,7 +28,24 @@ function sharePreview(siteUrl: string | undefined): Plugin {
   }
 }
 
+const API_TARGET = 'http://127.0.0.1:8000'
+
+// 빌드 결과를 터널로 공개할 때(`vite preview`, scripts/hackathon.sh) 외부에 넘기는 API 경로.
+// 화면이 쓰는 경로만 연다. 예전 /api/chat, /api/personas 등은 외부에서 호출할 수 없다.
+// 화면에서 새 API 경로를 쓰면 여기에도 추가해야 한다.
+const PUBLIC_API_PATHS = ['/api/health', '/api/sessions', '/api/story-chat', '/api/events', '/api/admin']
+
 export default defineConfig(({ mode }) => {
   const siteUrl = loadEnv(mode, process.cwd(), 'VITE_').VITE_SITE_URL?.trim() || undefined
-  return { plugins: [react(), sharePreview(siteUrl)], server: { host: '127.0.0.1', proxy: { '/api': 'http://127.0.0.1:8000' } } }
+  return {
+    plugins: [react(), sharePreview(siteUrl)],
+    server: { host: '127.0.0.1', proxy: { '/api': API_TARGET } },
+    preview: {
+      host: '127.0.0.1',
+      port: 4173,
+      strictPort: true,
+      allowedHosts: ['.trycloudflare.com'],
+      proxy: Object.fromEntries(PUBLIC_API_PATHS.map(path => [path, API_TARGET])),
+    },
+  }
 })
