@@ -77,3 +77,31 @@
 [data-phase="backgroundReveal"] .p-scene-background img { filter:blur(8px) brightness(.6); }
 [data-phase="sceneIntro"] .p-scene-background img { filter:blur(0) brightness(.8); }
 .p-intro-scene-paper { background:var(--sb-cream); color:var(--sb-ink); padding:18px; border-radius:12px; font:15px/26px var(--sb-title); }
+
+/* 채팅은 보이는 영역에 고정한다. top과 height는 visualViewport 값(Platform.tsx)이다. */
+.p-experience.p-chat-stage { position:fixed; top:0; left:0; right:0; }
+/* 키보드가 열린 낮은 화면에서는 대화와 입력칸만 남긴다. */
+.p-chat-stage[data-keyboard] .p-scene-header, .p-chat-stage[data-keyboard] .p-choices, .p-chat-stage[data-keyboard] .p-input-label,
+.p-chat-stage[data-keyboard] .choices, .p-chat-stage[data-keyboard] .input-hint, .p-chat-stage[data-keyboard] .input-meta { display:none; }
+/* 휴대폰 폭에서는 상단과 답변 영역을 줄여 대화창을 넓힌다. 누르는 영역은 40px 이상을 유지한다. */
+@media(max-width:599px){
+.p-chat-stage .p-work-header.p-immersive-header { min-height:46px; padding-block:0; }
+.p-chat-stage .p-scene-header { min-height:42px; padding-top:2px; padding-bottom:8px; }
+.p-chat-stage .p-scene-header h1 { margin:0; }
+.p-chat-stage .p-chat-log { padding-block:12px; }
+.p-chat-stage .p-composer { padding:8px 14px max(6px,env(safe-area-inset-bottom)); }
+.p-chat-stage .p-choices { gap:6px; margin-bottom:6px; }
+.p-chat-stage .p-choice { min-height:40px; padding:8px 12px; font:14px/20px var(--sb-body) !important; }
+.p-chat-stage .p-ticket-perforation { height:18px; }
+.p-chat-stage .p-message-form > div { padding-block:0; }
+.p-chat-stage .p-message-form > span { margin-top:2px; line-height:14px; }
+.p-chat-stage.p-puruma-experience .diary-header { padding-top:0; padding-bottom:4px; }
+.p-chat-stage.p-puruma-experience .progress-track { margin-block:0; }
+.p-chat-stage.p-puruma-experience .composer { padding:8px 14px max(6px,env(safe-area-inset-bottom)); }
+.p-chat-stage.p-puruma-experience .input-hint { margin-bottom:5px; font-size:11px; line-height:14px; }
+.p-chat-stage.p-puruma-experience .choices { gap:6px; }
+.p-chat-stage.p-puruma-experience .choices button { min-height:40px; padding:7px 12px; font-size:13px; line-height:20px; }
+.p-chat-stage.p-puruma-experience .composer form { margin-top:6px; }
+.p-chat-stage.p-puruma-experience .composer textarea { height:44px; }
+.p-chat-stage.p-puruma-experience .input-meta { margin-top:2px; line-height:14px; }
+}

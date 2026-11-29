@@ -194,6 +194,17 @@ export function parseStoryTurnResponse(data: unknown, request: Pick<StoryTurnReq
 }
 
 
+// 장면 지문의 '사용자'는 시나리오 원문 표기다. 화면에는 호칭과 받침에 맞는 조사를 보여 준다(2026-11-29).
+// 받침을 알 수 없는 이름(영문·숫자 등)은 '이(가)'처럼 함께 적는다.
+function nameUserInSituation(text: string, name: string) {
+  return text.replace(/사용자([가를])/g, (_, particle: string) => {
+    const [closed, open] = particle === '가' ? ['이', '가'] : ['을', '를']
+    const code = name.charCodeAt(name.length - 1) - 0xac00
+    if (!(code >= 0 && code <= 11171)) return `${name}${closed}(${open})`
+    return name + (code % 28 ? closed : open)
+  })
+}
+
 export async function loadStoryScenario(project: StoryProject, name: string, signal: AbortSignal): Promise<StoryProject> {
   const response = await fetch(`/api/story-chat/scene-sets/${project.id}/${SCENARIO_SET}`, { signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]) })
   if (!response.ok) throw new StoryApiError('server', MESSAGES.server, response.status)
@@ -217,7 +228,7 @@ export async function loadStoryScenario(project: StoryProject, name: string, sig
     })
     return {
       title: scene.title,
-      situation: address(scene.situation),
+      situation: nameUserInSituation(address(scene.situation), name),
       speaker: openingLines[0]?.speaker ?? project.characters[0].name,
       ...(project.id === 'fridge' ? { sceneImage: fridgeSceneImage(turn), expression: fridgeExpression(turn) } : {}),
       ...(project.id === 'cloud' ? { sceneImage: cloudSceneImage(turn) } : {}),
