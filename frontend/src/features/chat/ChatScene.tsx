@@ -7,6 +7,7 @@ import { analyticsEvents } from '../../services/analyticsEvents'
 import { clearProgress, saveProgress } from '../../services/storyProgress'
 import type { SavedProgress } from '../../services/storyProgress'
 import { useChat } from './useChat'
+import { useAnchoredScroll } from './useAnchoredScroll'
 import { createPurumaClient } from './chatClient'
 import { DevSourceBadge } from '../platform/DevSourceBadge'
 import { UserNotePanel } from './UserNotePanel'
@@ -69,19 +70,10 @@ function PromoCard({ promo }: { promo: Promo }) {
 const RESUME_FAILED = '이전 기록을 이어갈 수 없어 처음부터 시작해요.'
 
 function MessageList({ state, nickname, notice }: { state: ChatState; nickname: string; notice?: string | null }) {
-  const container = useRef<HTMLDivElement>(null)
-  const stream = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    const element = container.current!
-    const scrollToBottom = () => { element.scrollTop = element.scrollHeight }
-    scrollToBottom()
-    const observer = new ResizeObserver(scrollToBottom)
-    observer.observe(element)
-    if (stream.current) observer.observe(stream.current)
-    return () => observer.disconnect()
-  }, [state.messages.length, state.status])
+  // stream의 첫 요소는 날짜 줄이다.
+  const { log, stream, onScroll } = useAnchoredScroll(state.messages.map(message => message.role), 1, state.status)
   return <div className="message-region">
-    <div className="message-list" ref={container} role="log" aria-label="대화 목록" aria-live="polite" aria-relevant="additions" tabIndex={0}>
+    <div className="message-list" ref={log} onScroll={onScroll} role="log" aria-label="대화 목록" aria-live="polite" aria-relevant="additions" tabIndex={0}>
       <div className="message-stream" ref={stream}>
       <p className="conversation-date"><span>{state.resumedFrom ? `이어하기 · ${state.resumedFrom + 1}턴부터` : notice ?? '푸르마의 한 학기 · 개강부터 방학까지'}</span></p>
       {state.messages.map((message, index) => <MessageBubble key={message.id} message={{ ...message, text: message.role === 'character' ? message.text.replaceAll('선배', nickname) : message.text }} latest={message.role === 'character' && index === state.messages.length - 1} currentEmotion={state.emotion} nickname={nickname} />)}

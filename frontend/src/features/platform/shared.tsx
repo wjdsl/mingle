@@ -6,6 +6,7 @@ import dudu from '../../assets/cloud/dudu.webp'
 import { FeedbackButton } from './FeedbackButton'
 import fridgePoster from '../../assets/fridge/poster.webp'
 import fridgePortrait from '../../assets/fridge/fridge-smug.webp'
+import chairmanLobby from '../../assets/fridge/chairman-lobby.webp'
 import { useEffect, useRef, useState } from 'react'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import type { StoryProject } from '../../projects/stories/catalog'
@@ -83,7 +84,14 @@ export function ResultActions({ project, onRestart, onHome, children, imageCard 
   </div>
 }
 
-export function CharacterPortrait({ project, name, compact = false }: { project: StoryProject; name?: string; compact?: boolean }) {
+// 정해진 그림이 따로 있는 결말. 동업자 결말은 로비의 회장 그림을 보여 준다(2026-11-29 기획 결정).
+const ENDING_ART: Record<string, { src: string; alt: string }> = {
+  fridge_rel_stage_3: { src: chairmanLobby, alt: '직원들의 인사를 받으며 회사 로비를 걷는 회장' },
+}
+
+export function CharacterPortrait({ project, name, compact = false, ending }: { project: StoryProject; name?: string; compact?: boolean; ending?: string }) {
+  const art = ending ? ENDING_ART[ending] : undefined
+  if (art) return <img className="p-fridge-art" src={art.src} alt={art.alt} />
   if (project.id === 'puruma') return <img className="p-puruma-image" src={purumaImage} alt="신입생 푸르마" />
   if (project.id === 'fridge') return <img className={`p-fridge-art ${compact ? 'p-compact' : ''}`} src={compact ? fridgePortrait : fridgePoster} alt={compact ? '원룸의 냉장고 회장' : '우리 집 냉장고가 재벌 회장님이다 공식 제공 포스터'} />
   const portraits: Record<string, string> = { 토토: toto, 비비: bibi, 나나: nana, 키키: kiki, 두두: dudu }

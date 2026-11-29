@@ -147,7 +147,7 @@ async def test_choice_uses_reference_reply_with_speaker_from_direction(client, m
     assert response.json()["provider"] == "fallback"
 
 
-async def test_fridge_choice_keeps_display_direction_and_follow_up_lines(client, monkeypatch):
+async def test_fridge_choice_keeps_display_direction_and_fourth_turn_order(client, monkeypatch):
     fake = FailingGemini(GeminiHTTPError(503))
     monkeypatch.setattr(story_turn_service, "get_llm", lambda: fake)
     headers, cid, project = await start(client, "fridge")
@@ -157,10 +157,11 @@ async def test_fridge_choice_keeps_display_direction_and_follow_up_lines(client,
     assert first.json()["replies"][0]["text"] == "[디스플레이: 온도 -3℃ → -5℃]\n플러그에 손대기만 해 보게!"
     for turn in (1, 2):
         assert (await client.post(url, json=payload(turn, "음"), headers=headers)).status_code == 200
-    # 4턴: 고정 대사 뒤에 장면 데이터의 두 번째 대사가 그대로 붙는다.
+    # 4턴: 두 번째 대사는 첫 대사에 이어 이미 보였으므로 응답 뒤에 붙지 않는다.
+    assert "신제품 발표" in project.scenes[3].opening_lines[1].text
     fourth = (await client.post(url, json=payload(3, "아무것도 아니에요"), headers=headers)).json()
     assert fourth["replies"][0] == expected_free("fridge", 3)[0]
-    assert len(fourth["replies"]) == 2 and "신제품 발표" in fourth["replies"][1]["text"]
+    assert len(fourth["replies"]) == 1
 
 
 async def test_choice_without_quoted_reply_uses_scene_free_line(client, monkeypatch):

@@ -51,7 +51,7 @@ export function StoryResult({ project, name, ending, onRestart, onHome, onCollec
   return <main className={`p-result ${project.id === 'fridge' ? 'p-fridge-result' : ''}`}><article className="p-result-card" ref={card}>
       {sample && <span className="p-result-label">결과 예시</span>}
       {kicker && <span className="p-result-label">{kicker}</span>}
-      <CharacterPortrait project={project} name={judged?.character ?? project.result.character} />
+      <CharacterPortrait project={project} name={judged?.character ?? project.result.character} ending={judged?.id} />
       {(sample || (judged && cloud)) && <p className="p-result-owner">{name}의 이야기</p>}
       <h1>{title}</h1><p>{text}</p>
       {address && <p className="p-result-owner">회장님이 부르는 말 · {address}</p>}

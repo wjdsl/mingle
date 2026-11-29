@@ -164,13 +164,26 @@ test('옛 호칭 표기([호칭]/[닉네임]/{nickname})도 당분간 같이 채
   assert.equal(loaded.steps[0].openingLines?.[0].text, '민트과 민트, 그리고 민트.')
 })
 
-test('냉장고 서버 장면은 구간 시작 4개 턴에만 표정 이미지를 붙인다', async () => {
+test('장면 지문의 사용자는 호칭과 받침에 맞는 조사로 보여 준다', async () => {
+  const data = sceneSet('fridge', { label: '선택', opening: '첫 대사' })
+  data.scenes[0].situation = '사용자가 들어온다. 대원들이 사용자를 둘러싼다.'
+  for (const [name, expected] of [
+    ['민트', '민트가 들어온다. 대원들이 민트를 둘러싼다.'],
+    ['민준', '민준이 들어온다. 대원들이 민준을 둘러싼다.'],
+    ['Mint', 'Mint이(가) 들어온다. 대원들이 Mint을(를) 둘러싼다.'],
+  ]) {
+    const loaded = await loadWith(fridge, data, name)
+    assert.equal(loaded.steps[0].situation, expected)
+  }
+})
+
+test('냉장고 서버 장면은 구간 시작 4개 턴의 표정과 2턴 회상 이미지를 붙인다', async () => {
   const loaded = await loadWith(fridge, sceneSet('fridge', { label: '선택', opening: '첫 대사' }), '민트')
   assert.deepEqual(loaded.steps.map(s => s.sceneImage), [
-    'fridge-angry', undefined, undefined, undefined, undefined,
+    'fridge-angry', 'chairman-office', undefined, undefined, undefined,
     'fridge-flustered', 'fridge-angry', undefined, undefined, 'fridge-smug',
   ])
-  // 이어하기용: 그 턴까지 마지막으로 나온 표정
+  // 이어하기용: 그 턴까지 마지막으로 나온 표정(회상 이미지는 표정이 아니다)
   assert.deepEqual(loaded.steps.map(s => s.expression), [
     'fridge-angry', 'fridge-angry', 'fridge-angry', 'fridge-angry', 'fridge-angry',
     'fridge-flustered', 'fridge-angry', 'fridge-angry', 'fridge-angry', 'fridge-smug',

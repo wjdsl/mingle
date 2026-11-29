@@ -108,19 +108,16 @@ export function AdminApp() {
           <button onClick={downloadCsv} disabled={csvBusy || !project || !data}>{csvBusy ? '내려받는 중…' : 'CSV 내려받기'}</button>
         </div>
       </div>
-      <p className="a-notice">서버에 저장된 채팅과 공유·접속·홍보 이벤트를 집계해요. 브라우저에서만 동작하는 Mock 체험은 기록되지 않고, 서버 Mock 체험은 기록돼요.</p>
       {!allowed.length && <p className="a-empty">조회할 수 있는 작품이 배정되지 않았어요. 운영 담당자에게 문의해 주세요.</p>}
       {busy && <p role="status" className="a-loading">통계를 불러오는 중…</p>}{error && <div role="alert" className="a-error">{error} <button onClick={() => setRefresh(n => n + 1)}>다시 시도</button></div>}
       {data && chat && share && <>
         <p className="a-updated">{sample && <span className="a-sample">샘플 데이터</span>}KST 오늘 포함 {data.range_days}일 · {new Date(data.generated_at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })} 갱신</p>
-        {sample ? <p className="a-notice a-notice-sample" role="note"><strong>샘플 데이터{data.scope.mode === 'all' ? '가 섞여 있어요' : '예요'}</strong><span>서버 Mock(테스트 응답)으로 만든 대화{data.scope.mode === 'all' ? '를 실제 대화와 함께 집계했어요' : '만 집계했어요'}. 실제 이용 통계로 쓰지 마세요. 이 기간 대화: 실제 {number(data.scope.real_conversations)}건 · 샘플 {number(data.scope.sample_conversations)}건{data.scope.unclassified_conversations ? ` · 판정 불가 ${number(data.scope.unclassified_conversations)}건` : ''} · 접속·홍보·재방문 이벤트 세션: 실제 {number(data.events_scope.real_sessions)} · 샘플 {number(data.events_scope.sample_sessions)}</span></p>
-          : (data.scope.sample_conversations > 0 || data.scope.unclassified_conversations > 0 || data.events_scope.sample_sessions > 0) && <p className="a-notice" role="note">{data.events_scope.sample_sessions > 0 && <span>서버 Mock 상태에서 받은 접속·홍보·재방문 이벤트 세션 {number(data.events_scope.sample_sessions)}개는 제외했어요.</span>}{data.scope.sample_conversations > 0 && <span>이 기간의 샘플 데이터(서버 Mock 대화) {number(data.scope.sample_conversations)}건은 제외했어요. 위의 데이터 선택에서 따로 볼 수 있어요.</span>}{data.scope.unclassified_conversations > 0 && <span>저장된 턴이 없는 대화 {number(data.scope.unclassified_conversations)}건은 샘플 여부를 알 수 없어 실제 대화로 셌어요.</span>}</p>}
+        {sample && <p className="a-notice a-notice-sample" role="note"><strong>샘플 데이터{data.scope.mode === 'all' ? '가 섞여 있어요' : '예요'}</strong><span>서버 Mock(테스트 응답)으로 만든 대화{data.scope.mode === 'all' ? '를 실제 대화와 함께 집계했어요' : '만 집계했어요'}. 실제 이용 통계로 쓰지 마세요. 이 기간 대화: 실제 {number(data.scope.real_conversations)}건 · 샘플 {number(data.scope.sample_conversations)}건{data.scope.unclassified_conversations ? ` · 판정 불가 ${number(data.scope.unclassified_conversations)}건` : ''} · 접속·홍보·재방문 이벤트 세션: 실제 {number(data.events_scope.real_sessions)} · 샘플 {number(data.events_scope.sample_sessions)}</span></p>}
         <section className="a-kpis" aria-label="방문 지표">{[
           ['총 접속 수', number(data.access.sessions), '작품 시작 화면에 들어온 세션 · 같은 탭 재진입은 한 번'],
           ['재방문율', rateText(data.revisit.rate), `완료한 방문자 ${number(data.revisit.completed_visitors)}명 중 다시 시작 ${number(data.revisit.returning_visitors)}명`],
           ['시작한 방문자', number(data.revisit.visitors), '체험을 시작한 브라우저 수(익명 ID)'],
         ].map(([label, value, help]) => <article className="a-kpi" key={label}><h2>{label}</h2><strong>{value}</strong><p>{help}</p></article>)}</section>
-        <p className="a-notice">재방문율은 기간 안에 체험을 완료한 방문자(브라우저) 중, 완료한 뒤 다른 탭·다른 날에 다시 시작한 방문자의 비율이에요. 같은 탭에서 다시 하기는 재방문으로 세지 않아요.</p>
         <section className="a-kpis a-kpis-5" aria-label="채팅 지표">{[
           ['채팅 이용 세션', number(chat.sessions), '기간 내 대화를 시작한 세션'],
           ['시작한 대화', number(chat.conversations), '기간 내 생성된 대화'],
@@ -128,7 +125,6 @@ export function AdminApp() {
           ['진행 턴', number(chat.turns), chat.avg_turns === null ? '저장된 응답 턴 합계' : `대화당 평균 ${chat.avg_turns}턴`],
           ['체류 시간(근사)', formatDuration(data.dwell.median_seconds), data.dwell.conversations ? `중앙값 · p90 ${formatDuration(data.dwell.p90_seconds)} · 대화 ${number(data.dwell.conversations)}건` : '턴이 2개 이상인 대화가 없어요'],
         ].map(([label, value, help]) => <article className="a-kpi" key={label}><h2>{label}</h2><strong>{value}</strong><p>{help}</p></article>)}</section>
-        <p className="a-notice">체류 시간은 서버에 저장된 첫 턴부터 마지막 턴까지의 시간으로 근사해요. 첫 장면을 읽는 시간과 마지막 턴 뒤의 시간은 들어가지 않아요.</p>
         {!chat.conversations && <p className="a-empty">선택한 기간에 시작된 대화가 없습니다. 데이터가 수집되면 통계가 표시됩니다.</p>}
         {data.segments && <section className="a-panel" aria-labelledby="admin-segments"><h2 id="admin-segments">구간 도달률</h2>
           <p>현재 장면 세트로 시작한 대화 {number(data.segments.conversations)}건 중 각 구간의 첫 장면을 받은 대화 비율이에요.{data.segments.legacy_conversations > 0 && ` 이전 장면 세트 대화 ${number(data.segments.legacy_conversations)}건은 구간 정의가 달라 뺐어요.`}</p>
@@ -143,7 +139,6 @@ export function AdminApp() {
           ['공유 링크 열기', number(share.link_opens), '공유 링크로 열린 세션 수'],
           ['링크로 체험 시작', number(share.link_start_sessions), `공유 링크 열기 대비 ${percent(share.link_start_sessions, share.link_opens)}`],
         ].map(([label, value, help]) => <article className="a-kpi" key={label}><h2>{label}</h2><strong>{value}</strong><p>{help}</p></article>)}</section>
-        <p className="a-notice">공유 버튼은 누른 횟수이며 외부에 실제로 올렸는지는 알 수 없어요. 공유 이벤트는 대화와 연결되지 않아 샘플 여부를 나누지 않고 모든 데이터 선택에서 같은 값을 보여요.</p>
         <section className="a-panel" aria-labelledby="admin-promo"><h2 id="admin-promo">홍보 콘텐츠 클릭률</h2>
           {!data.promo.applicable ? <p className="a-empty">해당 없음 · 이 작품에는 아직 연결된 홍보 링크가 없어요(결과 화면 영화관 바로가기 주소 미정).</p>
             : !data.promo.impressions && !data.promo.clicks ? <p className="a-empty">선택한 기간에 홍보 카드가 노출되지 않았어요.</p> : <>
@@ -153,7 +148,7 @@ export function AdminApp() {
             </>}
         </section>
         <section className="a-panel" aria-labelledby="admin-endings"><h2 id="admin-endings">엔딩 분포</h2>
-          <p>끝난 대화 {number(data.endings.judged)}건의 결말이에요. 서버에 저장된 턴 기록으로 결말 판정 규칙을 다시 적용해 계산해요.{data.endings.unjudged_completed > 0 && ` 판정 대상이 아닌(이전 장면 세트) 끝난 대화 ${number(data.endings.unjudged_completed)}건은 뺐어요.`}</p>
+          <p>끝난 대화 {number(data.endings.judged)}건의 결말이에요.{data.endings.unjudged_completed > 0 && ` 판정 대상이 아닌(이전 장면 세트) 끝난 대화 ${number(data.endings.unjudged_completed)}건은 뺐어요.`}</p>
           {data.endings.judged ? <>
             {data.endings.endings.map(item => <div className="a-stage" key={item.id}><span className="a-stage-label">{endingTitle(data.project, item.id)}</span><meter min={0} max={100} value={item.rate ?? 0} aria-label={`${endingTitle(data.project, item.id)} 비율`} /><span className="a-stage-value">{number(item.count)}건 · {rateText(item.rate)}</span></div>)}
             <details><summary>엔딩별 수치 표로 보기</summary><div className="a-table-scroll"><table><thead><tr><th>결말</th><th>ID</th><th>도달</th><th>비율</th></tr></thead><tbody>{data.endings.endings.map(item => <tr key={item.id}><th>{endingTitle(data.project, item.id)}</th><td>{item.id}</td><td>{number(item.count)}</td><td>{rateText(item.rate)}</td></tr>)}</tbody></table></div></details>

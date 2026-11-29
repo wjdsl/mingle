@@ -399,7 +399,7 @@ Overview의 `days`는 오늘 포함 KST 달력 일자 기준이다. 신규 세�
 ### 2026-11-15 공식 데이터 기반 프롬프트·응답 제어·시나리오 초안 10턴 (P1)
 - 프롬프트: `app/prompts/story_{fridge,cloud}_system.md` 템플릿 + `app/services/story_prompt.py`. 캐릭터·규칙·금지·세계관은 공식 데이터(`data/*_data/persona|rules|rag`, 냉장고 예고편)를 **읽기 전용**으로 사용한다(`app/services/story_data.py`, 경로는 `STORY_DATA_DIR` 또는 저장소 `data/`). 데이터가 없으면 기존 내장 규칙으로 대체한다.
 - 장면 세트: `ui_mock_v1`(기본, 현재 프론트 Mock과 동일) / `scenario_draft_v1`(시나리오 장면 카드 초안 10턴, `app/services/story_scene_sets.py`). 대화 생성 시 `{"project": …, "scene_set": …}`. 점수·관계 단계·판정은 구현하지 않으며 장면 카드의 점수 표현은 프롬프트에서 제거한다.
-- 고정 연출: 냉장고 4턴 두 번째 대사·9턴 마무리 지문은 LLM 응답 뒤 서버가 붙이고, 10턴(냉장고 공식 예고편 1단계 대사·구름섬 고정 연출)은 `POST /api/story-chat/conversations/{id}/fixed-turns`로 LLM 없이 진행한다. 장면 조회: `GET /api/story-chat/scene-sets/{project}/{scene_set}`.
+- 고정 연출: 냉장고 4턴 두 번째 대사는 첫 대사에 이어 선택지보다 먼저 보여 주고, 9턴 마무리 지문은 LLM 응답 뒤 서버가 붙이며, 10턴(냉장고 공식 예고편 1단계 대사·구름섬 고정 연출)은 `POST /api/story-chat/conversations/{id}/fixed-turns`로 LLM 없이 진행한다. 장면 조회: `GET /api/story-chat/scene-sets/{project}/{scene_set}`.
 - 응답 제어(`app/services/story_response_control.py`): 존댓말·3문장 초과·지문 수·성별 호칭·미노출 가칭·실존 투자·지침 노출·이후 장면 문장(장면 이탈)·반복·두두 호칭을 검사하고, 위반 시 교정 메모와 함께 1회 재생성, 계속 위반이면 502(저장 없음). 턴 응답 스키마는 변경 없음(대화 생성/조회 응답에 `scene_set` 필드만 추가).
 - 테스트: `tests/test_story_prompt_control.py`(17건). 실제 Gemini 스모크: `python -m scripts.smoke_story_chat --scene-set scenario_draft_v1`(`--dry-run`으로 호출 계획만 확인).
 
@@ -565,7 +565,7 @@ VITE_PURUMA_CLIENT=api VITE_STORY_CLIENT=api npm run dev
 팀 결정으로 `/api/story-chat` 턴에서 AI가 실패하면 오류 대신 장면 고정 대사로 진행한다. 화면에는 일반 응답처럼 보이며 장면도 정상 진행된다. 푸르마 `/api/chat`은 바뀌지 않았다.
 
 - 대상 실패: Gemini 503(`GeminiHTTPError`), 429(`GeminiQuotaError`), 시간 초과(`GeminiTimeoutError`), 공급자 연결 실패, 응답 형식·응답 제어 위반이 재생성 후에도 계속되는 경우(`스토리 응답 검증 실패`). `X-Story-Provider` 공급자 불일치(503)와 요청 검증 오류(409·422)는 기존 그대로다.
-- 고정 대사: 선택지는 장면의 반응 예시(`reference_reply`), 자유 입력과 따옴표 대사가 없는 선택지는 `app/services/story_fallback_lines.py`(장면별 초안, `{{user}}` 자리표시는 `fill_user()`로 치환). `ui_mock_v1`은 장면의 `default_reply`를 쓴다. 냉장고 4턴 두 번째 대사·9턴 마무리 지문은 기존처럼 뒤에 붙는다.
+- 고정 대사: 선택지는 장면의 반응 예시(`reference_reply`), 자유 입력과 따옴표 대사가 없는 선택지는 `app/services/story_fallback_lines.py`(장면별 초안, `{{user}}` 자리표시는 `fill_user()`로 치환). `ui_mock_v1`은 장면의 `default_reply`를 쓴다. 냉장고 9턴 마무리 지문은 기존처럼 뒤에 붙는다.
 - 기록: `story_turns.provider`와 메시지 provider는 `fallback`, model은 `scene-fallback-v1`. 메시지 extra `story_fallback.reason`에 사유 코드(`provider_http_503`, `provider_quota_<kind>`, `provider_timeout`, `provider_connection`, `provider_response_format`, `response_control:<코드>`, `provider_other`)를 남긴다. 턴 응답의 `fallback_reason`은 기존 의미(냉장고 Qwen 실패 사유)를 유지하며 이 사유는 넣지 않는다.
 - 로그 예: `스토리 AI 실패, 고정 대사로 진행: project=fridge turn=0 conversation=<id> input=free type=GeminiHTTPError reason=provider_http_503`. 대사·사용자 입력·키는 남기지 않는다.
 - 같은 request_id 재전송은 저장된 고정 대사를 `replayed=true`로 돌려준다. 대체 턴은 냉장고 Qwen 재작성을 건너뛰고, 자유 입력 대체 턴은 의도가 없어 결말 판정에서 0점이다.

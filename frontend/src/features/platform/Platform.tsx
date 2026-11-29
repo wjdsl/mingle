@@ -6,11 +6,12 @@ import type { CSSProperties } from 'react'
 import { projects } from '../../projects/stories/catalog'
 import type { StoryProject } from '../../projects/stories/catalog'
 import { ChatScene } from '../chat/ChatScene'
-import { useViewportHeight } from '../chat/useViewportHeight'
+import { useViewportFrame } from '../chat/useViewportHeight'
 import { Home } from './Home'
 import { ProjectIntro, ProjectSetup } from './ProjectEntry'
 import { ChatLayout } from './StoryChat'
 import { StoryResult } from './StoryResult'
+import { CloudTrailer } from './CloudTrailer'
 import { AppShell, ExitDialog } from './shared'
 import { shareEvents } from '../../services/shareEvents'
 import { analyticsEvents } from '../../services/analyticsEvents'
@@ -33,8 +34,12 @@ function Experience({ project }: { project: StoryProject }) {
   const [resume, setResume] = useState<SavedProgress | null>(null)
   // 서버가 마지막 장면에서 정한 결말 ID(API·서버 Mock 모드). 브라우저 Mock은 없음 → 고정 샘플 결과.
   const [ending, setEnding] = useState<string | null>(null)
+  // 구름섬은 마지막 장면과 결과 카드 사이에 결말 컷신을 한 번 보여 준다.
+  const [trailer, setTrailer] = useState(false)
+  function closeTrailer() { setTrailer(false); heading.current?.focus({ preventScroll: true }) }
   function finish(result?: string) {
     setEnding(result ?? null)
+    setTrailer(project.id === 'cloud')
     analyticsEvents.complete(project.id)
     if (result && hasCollection(project.id)) recordEnding(project.id, result)
     go('result')
@@ -47,7 +52,7 @@ function Experience({ project }: { project: StoryProject }) {
   const [exit, setExit] = useState(false)
   const surfaceBack = useRef<() => void>(() => {})
   const heading = useRef<HTMLDivElement>(null)
-  const viewport = useViewportHeight()
+  const viewport = useViewportFrame()
   const go = useCallback((next: Stage) => {
     if (stageRef.current === next) return
     window.history.pushState({ mingle: project.id, stage: next }, '', window.location.href)
@@ -72,12 +77,13 @@ function Experience({ project }: { project: StoryProject }) {
     window.history.back()
   }
   const chatting = stage === 'chat' && (project.id !== 'puruma' || surface === 'chat')
-  return <div className={`p-experience theme-${project.id} ${chatting ? 'p-chat-stage' : ''} ${project.id === 'puruma' ? 'p-puruma-experience' : ''}`} ref={heading} tabIndex={-1} style={{ '--viewport-height': `${viewport}px`, ...(chatting ? { height: viewport } : {}) } as CSSProperties}>
+  return <div className={`p-experience theme-${project.id} ${chatting ? 'p-chat-stage' : ''} ${project.id === 'puruma' ? 'p-puruma-experience' : ''}`} ref={heading} tabIndex={-1} data-keyboard={chatting && viewport.keyboard ? '' : undefined} style={{ '--viewport-height': `${viewport.height}px`, ...(chatting ? { height: viewport.height, top: viewport.top } : {}) } as CSSProperties}>
     <AppShell immersive={chatting} project={project} onBack={stage === 'intro' ? undefined : back} onHome={home}>
       {stage === 'intro' && <ProjectIntro project={project} saved={saved} onStart={() => go('setup')} onResume={() => saved && startChat(saved.name, saved)} onCollection={hasCollection(project.id) ? () => go('collection') : undefined} />}
       {stage === 'setup' && <ProjectSetup project={project} initialName={name} onStart={n => { shareEvents.recordStart(project.id); clearProgress(project.id); startChat(n, null) }} />}
       {started && <div className="p-session" hidden={stage !== 'chat'} key={session}><ChatIntro config={chatIntros[project.id]} active={stage === 'chat'} dataReady={true}>{project.id === 'puruma' ? <ChatScene nickname={name} resume={resume} onHome={openHome} onSurfaceChange={changeSurface} /> : <ChatLayout project={project} name={name} resume={resume} onResult={finish} onRestart={() => { clearProgress(project.id); setResume(null); setSession(s => s + 1) }} />}</ChatIntro></div>}
-      {stage === 'result' && <StoryResult project={project} name={name} ending={ending} onRestart={() => go('setup')} onHome={openHome} onCollection={hasCollection(project.id) ? () => go('collection') : undefined} />}
+      {stage === 'result' && trailer && <CloudTrailer name={name} onDone={closeTrailer} />}
+      {stage === 'result' && !trailer && <StoryResult project={project} name={name} ending={ending} onRestart={() => go('setup')} onHome={openHome} onCollection={hasCollection(project.id) ? () => go('collection') : undefined} />}
       {stage === 'collection' && hasCollection(project.id) && <StoryCollection project={project} />}
     </AppShell>
     {exit && <ExitDialog onCancel={() => setExit(false)} onLeave={openHome} />}
