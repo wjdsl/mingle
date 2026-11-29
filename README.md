@@ -9,16 +9,20 @@
 | 작품 | 경로 |
 |---|---|
 | 푸르마와 학교 다니기 | `#/project/puruma` |
-| 냉장고 회장님 | `#/project/fridge` |
+| 우리 집 냉장고가 재벌 회장님이다 (냉장고 회장님) | `#/project/fridge` |
 | 구름섬 구조대 | `#/project/cloud` |
 
-기본 실행은 Mock 대화입니다. 설정에 따라 백엔드를 거쳐 Gemini와 대화할 수 있습니다. 푸르마와 냉장고·구름섬의 API 모드는 각각 설정합니다.
+세 작품 모두 10턴 이야기이며, 마지막에 결말 카드가 나오고 결말 도감에 기록됩니다. 진행 상황은 이 브라우저에 저장되어 이어서 할 수 있습니다(대화 원문은 저장하지 않음).
+
+기본 실행은 Mock 대화입니다. 설정에 따라 백엔드를 거쳐 Gemini와 대화할 수 있습니다. 푸르마와 냉장고·구름섬의 API 모드는 각각 설정합니다. 결말 판정은 백엔드에 연결한 모드에서만 동작합니다([frontend/README.md](frontend/README.md)).
+
+공유 버튼은 `/share/<작품ID>/?from=share` 링크를 만듭니다. 메신저에서는 작품 미리보기 카드로 보이고, 열면 작품 소개 화면으로 이동합니다. 배포할 때는 `VITE_SITE_URL`을 설정합니다([frontend/README.md](frontend/README.md) 메신저 미리보기 카드 절).
 
 ## 기술 스택
 
 - 프론트엔드: React, Vite, TypeScript
 - 백엔드: FastAPI, SQLAlchemy
-- AI: Google Gemini
+- AI: Google Gemini(기본), Qwen(선택 설정, [backend/README.md](backend/README.md) 참고)
 
 ## 폴더 구조
 

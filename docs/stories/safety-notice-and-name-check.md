@@ -1,7 +1,7 @@
-# 위기 안내 문구 · 가칭 실존 여부 확인 (기획 초안)
+# 위기 안내 문구 · 가칭 실존 여부 확인
 
 - 작성: 기획 · 2026-11-21
-- 상태: 위기 안내는 **기획 결정·화면 반영 완료(2026-11-21)**. 데이터 파일(`data/*`)과 서버 코드의 문구는 아직 반영하지 않았다.
+- 상태: 위기 안내는 **기획 결정·화면 반영 완료(2026-11-21)**. 서버도 같은 기준으로 위기 입력을 감지해 AI를 부르지 않고 진행을 멈춘다(`backend/app/services/story_safety.py`, `memory.py`, 2026-11-22 확인). 안내 문구 자체는 화면(`frontend/src/services/storySafety.ts`)에만 있고, 데이터 파일(`data/*`)의 빈 문구는 아직 채우지 않았다.
 - 관련 빈칸: `data/fridge_data/rules/fridge_chat_rules.json`의 `safety.crisis_referral_text: null`, 장면 카드 문서의 "가칭 확인" 항목
 
 ---
@@ -74,7 +74,7 @@
 - [x] 한빛전자 유지 (2026-11-21 기획 결정)
 - [x] 소복이 → 이름 없이 "등대지기" (2026-11-21 기획 결정, 장면 카드 문서 반영 완료)
 - [x] 장면 카드 JSON 동기화: `cloud_scene_cards_draft.json`의 9턴 문장 3곳과 두 작품 JSON의 '가칭 확인' 항목을 문서와 같게 맞춤 (2026-11-21 기획 측 반영, 데이터 담당 확인 요청)
-- [ ] AI·백엔드 담당: `backend/app/services/story_response_control.py`의 `TENTATIVE_NAMES`에서 "소복이" 제거
+- [x] AI·백엔드 담당: `backend/app/services/story_response_control.py`의 `TENTATIVE_NAMES`에서 "소복이" 제거 (PR #14 반영, 2026-11-22 확인)
 - [x] 화면 구현 (2026-11-21): `frontend/src/services/crisisSafety.ts`에서 감지해 시스템 말풍선(☎109·☎119 전화 링크)과 작품별 고정 반응을 붙인다. AI·서버를 부르지 않아 장난·홍보·진행이 멈추고, 그 문장은 서버로 보내지 않는다.
 - [ ] 데이터 담당: `fridge_chat_rules.json`의 `crisis_referral_text` 등 데이터의 빈 문구를 이 문서 1-2 문구로 채우기
-- [ ] AI 담당: 서버 위기 단어 목록(`memory.py`)이 띄어쓰기 없는 표현("죽고싶다")을 놓치므로 화면 목록과 맞추기, 푸르마 지침(`seed_puruma.py`)의 "힘든 마음" 문구를 새 기준으로 조정
+- [x] AI 담당: 서버 위기 단어 목록(`memory.py`)이 띄어쓰기 없는 표현("죽고싶다")을 놓치므로 화면 목록과 맞추기, 푸르마 지침(`seed_puruma.py`)의 "힘든 마음" 문구를 새 기준으로 조정 (PR #16 반영: 공백을 지우고 비교, 일상적 힘듦은 상담 권유 안 함. 2026-11-22 확인)
